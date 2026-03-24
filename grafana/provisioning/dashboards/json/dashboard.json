@@ -1,0 +1,14 @@
+{
+  "title": "API Monitoring",
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Requests per second",
+      "targets": [
+        {
+          "expr": "rate(app_requests_total[1m])"
+        }
+      ]
+    }
+  ]
+}

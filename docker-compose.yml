@@ -1,21 +1,72 @@
 services:
   api:
     build: ./fastapi_app
+    container_name: api
     ports:
       - "${FASTAPI_PORT}:8080"
-
+    networks:
+      - monitor_network
+    
   streamlit:
     build: ./streamlit_app
+    container_name: front
     ports:
       - "${STREAMLIT_PORT}:8501"
     environment:
       API_URL: http://api:8080
+    networks:
+      - monitor_network
+    
+
+  uptime-kuma:
+    image: louislam/uptime-kuma:1
+    container_name: uptime_kuma
+    ports:
+      - "3001:3001"
+    volumes:
+      - uptime-kuma-data:/app/data
+    networks:
+      - monitor_network
+    restart: unless-stopped
 
   prometheus:
     image: prom/prometheus:latest
+    container_name: prometheus
+    volumes:
+      - ./prometheus-data:/prometheus
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "${PROMETHEUS_PORT}:9090"
+    networks:
+      - monitor_network
 
   grafana:
     image: grafana/grafana:latest
+    container_name: grafana
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD} 
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning
+      - ./grafana/provisioning/dashboards/json:/var/lib/grafana/dashboards
+    ports:
+      - "${GRAFANA_PORT}:3000"  
+    networks:
+      - monitor_network
 
   node-exporter:
     image: prom/node-exporter:latest
+    container_name: node-exporter
+    networks:
+      - monitor_network
+    ports:
+      - "9100:9100"
+
+volumes:
+  uptime-kuma-data:         
+  grafana-data:           
+  prometheus-data:  
+
+networks:
+  monitor_network:
